@@ -1,0 +1,281 @@
+import { useState } from "react";
+
+// ---------- CONSTANTS ----------
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const PERIOD_TIMES = ["8:00–8:45","8:45–9:30","9:30–10:15","10:30–11:15","11:15–12:00","12:00–12:45"];
+const SUBJECTS = ["Mathematics","Science","English","Social Studies","Hindi","Physical Education","Computer Science","Art"];
+const MSG_TYPES = ["Announcement","Homework","Event","Reminder"];
+
+// ---------- HELPERS ----------
+const getGrade = (m, t) => {
+  const p = (m / t) * 100;
+  if (p >= 90) return "A+";
+  if (p >= 80) return "A";
+  if (p >= 70) return "B";
+  if (p >= 60) return "C";
+  return "D";
+};
+
+// ---------- APP ----------
+export default function App() {
+  const [screen, setScreen] = useState("login");
+  const [role, setRole] = useState("Teacher");
+  const [name, setName] = useState("");
+
+  // ---------- SECTION SYSTEM ----------
+  const [sections, setSections] = useState({
+    "Class 10 A": ["Aisha", "Rohan"],
+    "Class 10 B": ["Priya"]
+  });
+
+  const [selectedSection, setSelectedSection] = useState("Class 10 A");
+  const [newSection, setNewSection] = useState("");
+  const [newStudent, setNewStudent] = useState("");
+
+  // ---------- MESSAGES ----------
+  const [messages, setMessages] = useState([]);
+  const [msgType, setMsgType] = useState("Announcement");
+  const [msgSubj, setMsgSubj] = useState("");
+  const [msgBody, setMsgBody] = useState("");
+
+  // ---------- ATTENDANCE ----------
+  const [attendance, setAttendance] = useState({});
+  const [attDate, setAttDate] = useState("");
+  const [attMarks, setAttMarks] = useState({});
+
+  // ---------- RESULTS ----------
+  const [results, setResults] = useState({});
+  const [resStudent, setResStudent] = useState("");
+  const [resSubj, setResSubj] = useState("Mathematics");
+  const [resMarks, setResMarks] = useState("");
+  const [resTotal, setResTotal] = useState("100");
+
+  const showToast = (msg) => alert(msg);
+
+  // ---------- SECTION FUNCTIONS ----------
+  const addSection = () => {
+    if (!newSection.trim()) return;
+    setSections({ ...sections, [newSection]: [] });
+    setNewSection("");
+  };
+
+  const addStudent = () => {
+    if (!newStudent.trim()) return;
+    const updated = { ...sections };
+    updated[selectedSection].push(newStudent);
+    setSections(updated);
+    setNewStudent("");
+  };
+
+  // ---------- MESSAGE ----------
+  const sendMsg = () => {
+    if (!msgSubj || !msgBody) return;
+    setMessages([
+      { id: Date.now(), type: msgType, subject: msgSubj, body: msgBody },
+      ...messages
+    ]);
+    setMsgSubj("");
+    setMsgBody("");
+  };
+
+  // ---------- ATTENDANCE ----------
+  const saveAttendance = () => {
+    if (!attDate) return;
+
+    const updated = { ...attendance };
+
+    sections[selectedSection].forEach((s) => {
+      if (!attMarks[s]) return;
+
+      if (!updated[s]) updated[s] = [];
+
+      updated[s] = [
+        ...(updated[s] || []).filter((r) => r.date !== attDate),
+        { date: attDate, status: attMarks[s] }
+      ];
+    });
+
+    setAttendance(updated);
+    setAttMarks({});
+    setAttDate("");
+    showToast("Attendance Saved");
+  };
+
+  // ---------- RESULTS ----------
+  const saveResult = () => {
+    if (!resMarks || !resStudent) return;
+
+    const updated = { ...results };
+    if (!updated[resStudent]) updated[resStudent] = [];
+
+    updated[resStudent] = [
+      ...(updated[resStudent] || []).filter(r => r.subject !== resSubj),
+      { subject: resSubj, marks: parseInt(resMarks), total: parseInt(resTotal) }
+    ];
+
+    setResults(updated);
+    setResMarks("");
+  };
+
+  // ---------- LOGIN ----------
+  if (screen === "login") {
+    return (
+      <div style={{ padding: 40 }}>
+        <h2>🏫 SchoolBridge</h2>
+
+        <select onChange={(e) => setRole(e.target.value)}>
+          <option>Teacher</option>
+          <option>Student</option>
+          <option>Parent</option>
+        </select>
+
+        <br /><br />
+
+        <input
+          placeholder="Your Name"
+          onChange={(e) => setName(e.target.value)}
+        />
+
+        <br /><br />
+
+        <button onClick={() => setScreen("dashboard")}>
+          Enter
+        </button>
+      </div>
+    );
+  }
+
+  // ---------- DASHBOARD ----------
+  return (
+    <div style={{ padding: 20 }}>
+      <h2>Welcome {name}</h2>
+
+      {/* SECTION MANAGEMENT */}
+      {role === "Teacher" && (
+        <div>
+          <h3>🏫 Sections</h3>
+
+          <input
+            placeholder="New Section"
+            value={newSection}
+            onChange={(e) => setNewSection(e.target.value)}
+          />
+          <button onClick={addSection}>Add</button>
+
+          <br /><br />
+
+          <select
+            value={selectedSection}
+            onChange={(e) => setSelectedSection(e.target.value)}
+          >
+            {Object.keys(sections).map((sec) => (
+              <option key={sec}>{sec}</option>
+            ))}
+          </select>
+
+          <br /><br />
+
+          <input
+            placeholder="New Student"
+            value={newStudent}
+            onChange={(e) => setNewStudent(e.target.value)}
+          />
+          <button onClick={addStudent}>Add Student</button>
+
+          <ul>
+            {sections[selectedSection].map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* MESSAGES */}
+      <div>
+        <h3>💬 Messages</h3>
+
+        {role === "Teacher" && (
+          <>
+            <select onChange={(e) => setMsgType(e.target.value)}>
+              {MSG_TYPES.map(t => <option key={t}>{t}</option>)}
+            </select>
+
+            <input
+              placeholder="Subject"
+              value={msgSubj}
+              onChange={(e) => setMsgSubj(e.target.value)}
+            />
+
+            <textarea
+              placeholder="Message"
+              value={msgBody}
+              onChange={(e) => setMsgBody(e.target.value)}
+            />
+
+            <button onClick={sendMsg}>Send</button>
+          </>
+        )}
+
+        {messages.map(m => (
+          <div key={m.id}>
+            <b>{m.type}</b> - {m.subject}
+            <p>{m.body}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* ATTENDANCE */}
+      <div>
+        <h3>📋 Attendance</h3>
+
+        <input type="date" onChange={(e) => setAttDate(e.target.value)} />
+
+        {sections[selectedSection].map(s => (
+          <div key={s}>
+            {s}
+            <button onClick={() => setAttMarks({ ...attMarks, [s]: "present" })}>P</button>
+            <button onClick={() => setAttMarks({ ...attMarks, [s]: "absent" })}>A</button>
+          </div>
+        ))}
+
+        <button onClick={saveAttendance}>Save</button>
+      </div>
+
+      {/* RESULTS */}
+      <div>
+        <h3>📊 Results</h3>
+
+        <select onChange={(e) => setResStudent(e.target.value)}>
+          <option value="">Select Student</option>
+          {Object.values(sections).flat().map(s => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+
+        <select onChange={(e) => setResSubj(e.target.value)}>
+          {SUBJECTS.map(s => <option key={s}>{s}</option>)}
+        </select>
+
+        <input
+          type="number"
+          placeholder="Marks"
+          value={resMarks}
+          onChange={(e) => setResMarks(e.target.value)}
+        />
+
+        <button onClick={saveResult}>Save</button>
+
+        {Object.keys(results).map(st => (
+          <div key={st}>
+            <h4>{st}</h4>
+            {results[st].map((r, i) => (
+              <div key={i}>
+                {r.subject} - {r.marks}/{r.total} ({getGrade(r.marks, r.total)})
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
